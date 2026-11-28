@@ -33,7 +33,7 @@ const { isDark, toggleTheme } = useTheme();
   <router-view />
 
   <footer class="gh-footer">
-    <p>Powered by Vue 3 + Vite + x-markdown-vue | Released under the MIT License.</p>
+    <p>Powered by Vue 3 + Vite + Shiki (build-time) | Released under the MIT License.</p>
     <p>Copyright © 2026 | Whistler</p>
   </footer>
 </template>

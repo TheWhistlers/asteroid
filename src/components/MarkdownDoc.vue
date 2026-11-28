@@ -1,31 +1,29 @@
 <script setup>
 import { computed, useTemplateRef } from 'vue';
-import { MarkdownRenderer } from 'x-markdown-vue';
-import 'x-markdown-vue/style';
 import { useTheme } from '../hooks/useTheme';
-import { useDocMeta } from '../hooks/useDocMeta';
 import { useCollapsibleHeadings } from '../hooks/useCollapsibleHeadings';
 import { useMarkdownOutline } from '../hooks/useMarkdownOutline';
-import { shikiTheme } from '../hooks/useAppConfig';
 import DocInfoPanel from './DocInfoPanel.vue';
 
 const props = defineProps({
-  /** 原始 Markdown 文本（可含 YAML 元数据块） */
-  content: {
-    type: String,
-    default: '',
+  /** 构建期预渲染的文档对象：{ meta, stats, html: { light, dark } } */
+  doc: {
+    type: Object,
+    default: null,
   },
 });
 
-// 是否为黑夜模式
+// 是否为黑夜模式：决定使用哪一份构建期高亮的 HTML
 const { isDark } = useTheme();
 
-// YAML 元数据只用于右侧信息栏，不参与正文渲染
-const docMeta = computed(() => useDocMeta(props.content));
-const renderBody = computed(() => docMeta.value.body);
+const html = computed(() => (isDark.value ? props.doc?.html?.dark : props.doc?.html?.light) || '');
+const docMeta = computed(() => ({
+  meta: props.doc?.meta || {},
+  stats: props.doc?.stats || { count: 0, minutes: 1 },
+}));
 
 const body = useTemplateRef('bodyRef');
-const sources = [() => props.content];
+const sources = [() => props.doc?.html?.light, () => props.doc?.html?.dark];
 const { collapseAll, expandAll } = useCollapsibleHeadings(() => body.value, sources);
 const { outline, activeKey, jumpTo } = useMarkdownOutline(() => body.value, sources);
 </script>
@@ -53,9 +51,7 @@ const { outline, activeKey, jumpTo } = useMarkdownOutline(() => body.value, sour
           <button class="gh-btn" type="button" @click="collapseAll">Fold all</button>
           <button class="gh-btn" type="button" @click="expandAll">Unfold all</button>
         </div>
-        <div ref="bodyRef" class="markdown-body">
-          <MarkdownRenderer :markdown="renderBody" :is-dark="isDark" :shiki-theme="shikiTheme" />
-        </div>
+        <div ref="bodyRef" class="markdown-body" v-html="html" />
       </div>
     </main>
 

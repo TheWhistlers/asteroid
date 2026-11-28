@@ -1,7 +1,8 @@
-import { createRouter, createWebHistory, createWebHashHistory } from 'vue-router';
+import { createRouter, createWebHashHistory } from 'vue-router';
 import HomeView from '../views/HomeView.vue';
 import ProfileView from '../views/ProfileView.vue';
 import BlogView from '../views/BlogView.vue';
+import { loadDocsIndex } from '../hooks/useDocs';
 
 const routes = [
   {
@@ -29,11 +30,14 @@ const routes = [
   },
 ];
 
-// file:// 下 history.pushState 不可用（双击打开离线单文件），自动降级为 hash 路由；
-// 通过 HTTP 访问时仍保持 /foo/bar 这种目录式 history 路由。
-const isFileProtocol = typeof window !== 'undefined' && window.location.protocol === 'file:'
-
+// 统一使用 hash 路由：GitHub Pages / Netlify 等纯静态托管不需要 404 回退配置，
+// 部署在 /asteroid/ 这类子路径下也能直接访问 #/foo/bar 形式的文档路由。
 export const router = createRouter({
-  history: isFileProtocol ? createWebHashHistory() : createWebHistory(),
+  history: createWebHashHistory(),
   routes,
+});
+
+// 先拉一次文档索引，页面里的目录树与文档加载才能同步读取 manifest
+router.beforeEach(async () => {
+  await loadDocsIndex();
 });

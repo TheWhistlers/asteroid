@@ -1,7 +1,7 @@
 // ============================================================
 // 基础布局样式：与主题无关，颜色全部取自 CSS 变量
-// 主题变量由 display.theme 指定的 Scss 文件按需注入；
-// 下面的 :root / html.dark 只是主题加载失败时的兜底（Github 配色）。
+// 主题变量由 display.theme 指定的唯一 Scss 文件静态注入；
+// 下面的 :root / html.dark 只是样式加载前的兜底（Github 配色）。
 // 暗黑 / 光亮模式由 html.dark 切换。
 // ============================================================
 $font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;

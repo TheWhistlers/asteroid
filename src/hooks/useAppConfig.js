@@ -1,31 +1,10 @@
 import rawConfig from '../../asteroid.config.json';
+import { theme as activeTheme } from 'virtual:asteroid-theme';
 
-// 默认标题和主题
+export { resolveTheme } from './themeConfig.js';
+
+// 默认标题
 const DEFAULT_TITLE = 'Asteroid | 个人博客';
-const DEFAULT_THEME = 'github';
-
-// 主题名称和路径的映射
-const BUILTIN_THEMES = {
-  github: 'src/styles/themes/github.scss',
-  vue: 'src/styles/themes/vue.scss',
-  atom: 'src/styles/themes/atom.scss',
-};
-
-// 各主题配套的代码高亮（shiki）主题：[光亮, 暗黑]
-const SHIKI_THEMES = {
-  github: ['github-light', 'github-dark'],
-  vue: ['vitesse-light', 'vitesse-dark'],
-  atom: ['one-light', 'one-dark-pro'],
-};
-const FALLBACK_SHIKI = ['vitesse-light', 'vitesse-dark'];
-
-// 收集 src 下所有 scss：display.theme 可以指向任意自定义主题文件
-// 排除基础样式与 Sass partial（它们不是主题入口）
-const themeModules = import.meta.glob([
-  '/src/**/*.scss',
-  '!/src/styles/index.scss',
-  '!/src/styles/_*.scss',
-]);
 
 const display =
   rawConfig?.display && typeof rawConfig.display === 'object' && !Array.isArray(rawConfig.display)
@@ -34,6 +13,18 @@ const display =
 
 // 提取字符值
 const str = (value) => typeof value === 'string' ? value.trim() : '';
+
+// 静态托管的站点可能部署在 /asteroid/ 这类子路径下，站内绝对路径要补上 Vite base
+const BASE_URL = import.meta.env.BASE_URL || './';
+const withBase = (value) => {
+  const path = str(value);
+  if (!path) return '';
+  // 外链、协议相对、data URI、锚点都保持原样
+  if (/^(?:[a-z][a-z\d+.-]*:|\/\/|#)/i.test(path)) return path;
+  if (!path.startsWith('/')) return path;
+  const base = BASE_URL.endsWith('/') ? BASE_URL : `${BASE_URL}/`;
+  return `${base}${path.slice(1)}`;
+};
 
 export const pageTitle = str(display.title) || DEFAULT_TITLE;
 
@@ -58,71 +49,22 @@ export const hero = (() => {
     return null;
 
   const mode = str(h.mode).toLowerCase();
-  const target = str(h.target);
+  // avatar 模式的 target 是图片地址，需要跟站点 base 拼接；name 模式的 target 是文字，保持原样
+  const target = mode === 'avatar' ? withBase(h.target) : str(h.target);
   const name = str(h.name);
   const text = mode === 'avatar' ? name : target;
   return { mode, target, name, label: text || pageTitle };
 })();
 
-/**
- * 把配置值解析成 { name, path }：
- *   - 'github' / 'Vue Themes' / 'atom' 等别名 → 内置主题
- *   - 任意 scss 路径（可省略 src/ 前缀与 .scss 后缀）→ 自定义主题
- *   - 空值 → 默认 Github Themes
- */
-export function resolveTheme(value) {
-  const raw = str(value);
-  const alias = raw.toLowerCase().replace(/[\s_-]+/g, ' ').replace(/\bthemes?\b/g, '').trim();
-  
-  if (BUILTIN_THEMES[alias]) {
-    return { name: alias, path: `/${BUILTIN_THEMES[alias]}` };
-  }
+/** 当前主题由构建期插件静态注入，整个产物只包含这一个主题文件 */
+export const theme = activeTheme;
 
-  if (!raw) 
-    return { name: DEFAULT_THEME, path: `/${BUILTIN_THEMES[DEFAULT_THEME]}` };
-
-  let path = raw.replace(/\\/g, '/').replace(/^\.\//, '').replace(/^\//, '');
-  if (!path.startsWith('src/')) path = `src/${path}`;
-  if (!path.endsWith('.scss')) path += '.scss';
-  const name = path.split('/').pop().replace(/\.scss$/, '').toLowerCase() || DEFAULT_THEME;
-  return { name, path: `/${path}` };
-};
-
-export const theme = resolveTheme(display.theme);
-
-export const shikiTheme = (() => {
-  const custom = display.shikiTheme;
-  if (Array.isArray(custom) && custom.length === 2 && custom.every((item) => str(item))) {
-    return [custom[0].trim(), custom[1].trim()];
-  }
-  return SHIKI_THEMES[theme.name] ?? FALLBACK_SHIKI;
-})();
-
-/** 按需加载主题样式（构建时静态分析所有 scss，运行时只加载命中的那一个） */
+/** 主题 CSS 已随模块图加载，这里只负责同步 data-theme 作用域标记 */
 export async function applyDisplayTheme() {
-  const root = document.documentElement;
-  const load = async (target) => {
-    const loader = themeModules[target.path];
-    if (!loader) 
-      throw new Error(`找不到主题文件 ${target.path}`);
-    // 先设置 data-theme，CSS 注入时作用域选择器即可命中
-    root.dataset.theme = target.name;
-    await loader();
-  }
-
-  try {
-    await load(theme);
-  } catch (err) {
-    console.warn(`[asteroid] Theme load failed: ${err.message}, applying Github Themes`);
-    try {
-      await load(resolveTheme(DEFAULT_THEME));
-    } catch (fallbackErr) {
-      console.error('[asteroid] Theme load failed: ', fallbackErr);
-    }
-  }
-  return root.dataset.theme;
+  document.documentElement.dataset.theme = theme.name;
+  return theme.name;
 }
 
 export function useAppConfig() {
-  return { config: rawConfig, display, pageTitle, hero, theme, shikiTheme };
+  return { config: rawConfig, display, pageTitle, hero, theme };
 }

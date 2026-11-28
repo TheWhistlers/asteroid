@@ -26,12 +26,6 @@ const mode = computed(() => {
 });
 
 const target = computed(() => stringify(props.target));
-/** file:// 下把 /avatar.svg 这类绝对路径转成相对路径，否则会指向盘符根目录 */
-const resolvedTarget = computed(() => {
-  const value = target.value
-  const isFile = typeof window !== 'undefined' && window.location.protocol === 'file:'
-  return isFile && value.startsWith('/') && !value.startsWith('//') ? value.slice(1) : value
-});
 
 const name = computed(() => stringify(props.name));
 const label = computed(() => stringify(props.label));
@@ -60,7 +54,7 @@ const showAvatar = computed(() =>
     <span class="hero-badge" :class="{ 'hero-badge--avatar': showAvatar }">
       <img
         v-if="showAvatar"
-        :src="resolvedTarget"
+        :src="target"
         alt="Site Avatar"
         @error="imageFailed = true"
       />

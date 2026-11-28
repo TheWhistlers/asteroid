@@ -24,7 +24,7 @@ references:
 ---
 # Hello, Asteroid!
 
-![ICON](/avatar.svg) Asteroid & you to make progress!
+![ICON](./avatar.svg) Asteroid & you to make progress!
 
 Welcome to Asteroid, a simple static personal blog site generator.
 
